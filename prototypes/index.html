@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>字由 - 书法与写作助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+        
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #F7F6F2 0%, #EDE9E0 100%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        
+        .paper-texture {
+            background-image: 
+                repeating-linear-gradient(0deg, rgba(0,0,0,0.03) 0px, transparent 1px, transparent 2px, rgba(0,0,0,0.03) 3px),
+                repeating-linear-gradient(90deg, rgba(0,0,0,0.03) 0px, transparent 1px, transparent 2px, rgba(0,0,0,0.03) 3px);
+        }
+        
+        .ink-brush {
+            font-family: 'Noto Serif SC', serif;
+            font-weight: 900;
+            color: #1C1C1C;
+        }
+        
+        .gold-accent {
+            color: #D4A657;
+        }
+        
+        .section-container {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        .section-container.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes inkDrop {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        @keyframes shimmer {
+            0% {
+                background-position: -200% center;
+            }
+            100% {
+                background-position: 200% center;
+            }
+        }
+        
+        .btn-ripple {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-ripple:active {
+            transform: scale(0.95);
+        }
+        
+        .btn-ripple::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-ripple:active::after {
+            width: 300px;
+            height: 300px;
+            opacity: 0;
+        }
+        
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .ink-loading {
+            width: 100%;
+            height: 4px;
+            background: rgba(28, 28, 28, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .ink-loading::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 50%;
+            background: linear-gradient(90deg, transparent, #1C1C1C, transparent);
+            animation: shimmer 1.5s infinite;
+        }
+        
+        .score-bar {
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .bottom-nav {
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-item {
+            transition: all 0.3s ease;
+        }
+        
+        .nav-item.active {
+            color: #D4A657;
+        }
+        
+        .ink-decoration {
+            position: absolute;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+        
+        .scroll-container {
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        
+        .scroll-container::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .badge {
+            background: linear-gradient(135deg, #D4A657 0%, #B8935A 100%);
+            box-shadow: 0 2px 8px rgba(212, 166, 87, 0.3);
+        }
+        
+        .input-paper {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(28, 28, 28, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .input-paper:focus {
+            background: rgba(255, 255, 255, 0.95);
+            border-color: #D4A657;
+            box-shadow: 0 0 0 3px rgba(212, 166, 87, 0.1);
+        }
+        
+        @keyframes countUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .count-up {
+            animation: countUp 0.5s ease-out;
+        }
+        
+        .quote-daily {
+            font-family: 'Noto Serif SC', serif;
+            font-weight: 500;
+            line-height: 1.8;
+        }
+        
+        .calligraphy-bg {
+            background: linear-gradient(135deg, rgba(28, 28, 28, 0.05) 0%, rgba(212, 166, 87, 0.05) 100%);
+        }
+    </style>
+</head>
+<body class="paper-texture">
+    
+    <!-- 顶部导航栏 -->
+    <header class="fixed top-0 left-0 right-0 bg-white/90 backdrop-blur-md z-50 shadow-sm">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="ink-brush text-2xl">字由</div>
+                <svg class="w-6 h-6 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <button class="text-gray-600" onclick="showSettings()">
+                <i class="ri-settings-3-line text-xl"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="max-w-md mx-auto pt-16 pb-20 px-4">
+        
+        <!-- 🏠 首页 -->
+        <section id="home-section" class="section-container active">
+            <!-- 每日一句 -->
+            <div class="mt-6 mb-8 p-6 bg-white/80 rounded-2xl shadow-lg relative overflow-hidden">
+                <div class="ink-decoration text-9xl top-0 right-0" style="font-family: 'Noto Serif SC', serif;">墨</div>
+                <div class="quote-daily text-gray-800 text-lg relative z-10" id="daily-quote">
+                    书法之美，在于笔墨之间的韵律与灵魂。
+                </div>
+                <div class="text-sm text-gray-500 mt-3 text-right">—— 每日一言</div>
+            </div>
+
+            <!-- 功能卡片区域 -->
+            <div class="space-y-4">
+                <!-- 书法评测卡片 -->
+                <div class="card-hover bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6 shadow-xl relative overflow-hidden" onclick="navigateTo('calligraphy')">
+                    <div class="absolute top-0 right-0 text-white/5 text-9xl ink-brush">书</div>
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <div class="text-white text-2xl font-bold mb-1">书法评测</div>
+                                <div class="text-gray-300 text-sm">AI智能分析您的书法作品</div>
+                            </div>
+                            <i class="ri-brush-line text-4xl gold-accent"></i>
+                        </div>
+                        <div class="mt-4 flex items-center text-gray-300 text-sm">
+                            <span>立即上传作品</span>
+                            <i class="ri-arrow-right-line ml-2"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 写作练习卡片 -->
+                <div class="card-hover calligraphy-bg rounded-2xl p-6 shadow-lg relative overflow-hidden" onclick="navigateTo('writing')">
+                    <div class="absolute bottom-0 right-0 text-gray-800/5 text-9xl ink-brush">文</div>
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <div class="text-gray-800 text-2xl font-bold mb-1">写作练习</div>
+                                <div class="text-gray-600 text-sm">提升文采，AI帮您批改润色</div>
+                            </div>
+                            <i class="ri-quill-pen-line text-4xl gold-accent"></i>
+                        </div>
+                        <div class="mt-4 flex items-center text-gray-600 text-sm">
+                            <span>开始创作</span>
+                            <i class="ri-arrow-right-line ml-2"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 学习资源卡片 -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="card-hover bg-white/80 rounded-2xl p-5 shadow-md" onclick="navigateTo('learn')">
+                        <i class="ri-book-open-line text-3xl gold-accent mb-3"></i>
+                        <div class="text-gray-800 font-bold text-lg mb-1">学习资源</div>
+                        <div class="text-gray-500 text-xs">名家字帖 · 范文精选</div>
+                    </div>
+                    
+                    <div class="card-hover bg-white/80 rounded-2xl p-5 shadow-md" onclick="navigateTo('profile')">
+                        <i class="ri-trophy-line text-3xl gold-accent mb-3"></i>
+                        <div class="text-gray-800 font-bold text-lg mb-1">我的作品</div>
+                        <div class="text-gray-500 text-xs">查看历史记录</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最近活动 -->
+            <div class="mt-8 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-gray-800 font-bold text-lg">最近活动</h3>
+                    <button class="text-sm gold-accent">查看全部</button>
+                </div>
+                <div class="space-y-3">
+                    <div class="bg-white/80 rounded-xl p-4 flex items-center space-x-4 shadow-sm">
+                        <div class="w-12 h-12 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-lg flex items-center justify-center">
+                            <i class="ri-brush-line text-xl text-yellow-700"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-gray-800 font-medium">书法作品 · 《兰亭序》临摹</div>
+                            <div class="text-gray-500 text-xs mt-1">评分：85分 · 2小时前</div>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 rounded-xl p-4 flex items-center space-x-4 shadow-sm">
+                        <div class="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
+                            <i class="ri-file-text-line text-xl text-blue-700"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-gray-800 font-medium">作文练习 · 《春日随想》</div>
+                            <div class="text-gray-500 text-xs mt-1">评分：88分 · 昨天</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ✍️ 书法评测页 -->
+        <section id="calligraphy-section" class="section-container">
+            <div class="mt-6">
+                <div class="flex items-center space-x-2 mb-6">
+                    <h2 class="ink-brush text-3xl">书法评测</h2>
+                    <div class="flex-1 h-1 bg-gradient-to-r from-gray-800 to-transparent rounded"></div>
+                </div>
+
+                <!-- 上传区域 -->
+                <div id="upload-area" class="mb-6">
+                    <div class="bg-white/80 rounded-2xl p-8 text-center shadow-lg border-2 border-dashed border-gray-300">
+                        <div class="mb-4">
+                            <i class="ri-image-add-line text-6xl text-gray-400"></i>
+                        </div>
+                        <div class="text-gray-800 font-bold text-lg mb-2">上传您的书法作品</div>
+                        <div class="text-gray-500 text-sm mb-6">支持拍照或从相册选择</div>
+                        <div class="space-y-3">
+                            <button class="btn-ripple w-full bg-gradient-to-r from-gray-800 to-gray-900 text-white py-3 rounded-xl font-medium" onclick="uploadImage('camera')">
+                                <i class="ri-camera-line mr-2"></i>拍照上传
+                            </button>
+                            <button class="btn-ripple w-full bg-white border-2 border-gray-800 text-gray-800 py-3 rounded-xl font-medium" onclick="uploadImage('album')">
+                                <i class="ri-gallery-line mr-2"></i>从相册选择
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 预览区域（初始隐藏）-->
+                <div id="preview-area" class="hidden mb-6">
+                    <div class="bg-white/80 rounded-2xl p-4 shadow-lg">
+                        <div class="relative">
+                            <img id="preview-image" src="" alt="预览" class="w-full rounded-lg">
+                            <button class="absolute top-2 right-2 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center" onclick="removeImage()">
+                                <i class="ri-close-line"></i>
+                            </button>
+                        </div>
+                        <button class="btn-ripple w-full bg-gradient-to-r from-yellow-600 to-yellow-700 text-white py-4 rounded-xl font-bold text-lg mt-4" onclick="startAnalysis()">
+                            <i class="ri-sparkling-line mr-2"></i>开始AI分析
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 分析中动画（初始隐藏）-->
+                <div id="analyzing-area" class="hidden mb-6">
+                    <div class="bg-white/80 rounded-2xl p-8 shadow-lg text-center">
+                        <div class="mb-4">
+                            <div class="w-20 h-20 mx-auto relative">
+                                <svg class="animate-spin" viewBox="0 0 50 50">
+                                    <circle cx="25" cy="25" r="20" fill="none" stroke="#D4A657" stroke-width="4" stroke-dasharray="31.4 31.4" stroke-linecap="round"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="ri-brush-line text-2xl gold-accent"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-gray-800 font-bold text-lg mb-2">AI正在分析中...</div>
+                        <div class="text-gray-500 text-sm">请稍候，这可能需要几秒钟</div>
+                        <div class="ink-loading mt-6"></div>
+                    </div>
+                </div>
+
+                <!-- 评分结果区域（初始隐藏）-->
+                <div id="result-area" class="hidden">
+                    <!-- 总分展示 -->
+                    <div class="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl p-6 shadow-lg mb-4 text-center">
+                        <div class="text-gray-600 text-sm mb-2">综合评分</div>
+                        <div class="ink-brush text-6xl gold-accent count-up" id="total-score">0</div>
+                        <div class="text-gray-600 text-sm mt-2">您的书法水平：优秀</div>
+                    </div>
+
+                    <!-- 分项评分 -->
+                    <div class="bg-white/80 rounded-2xl p-6 shadow-lg mb-4">
+                        <h3 class="text-gray-800 font-bold text-lg mb-4">详细评分</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-700">笔画结构</span>
+                                    <span class="font-bold text-gray-800">88分</span>
+                                </div>
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="score-bar h-full bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full" style="width: 0%" data-width="88%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-700">结体规范</span>
+                                    <span class="font-bold text-gray-800">85分</span>
+                                </div>
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="score-bar h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full" style="width: 0%" data-width="85%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-700">章法布局</span>
+                                    <span class="font-bold text-gray-800">82分</span>
+                                </div>
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="score-bar h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full" style="width: 0%" data-width="82%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI建议 -->
+                    <div class="bg-white/80 rounded-2xl p-6 shadow-lg mb-4">
+                        <div class="flex items-center space-x-2 mb-4">
+                            <i class="ri-lightbulb-line text-xl gold-accent"></i>
+                            <h3 class="text-gray-800 font-bold text-lg">AI改进建议</h3>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex items-start space-x-3">
+                                <div class="w-6 h-6 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <span class="text-yellow-700 text-xs font-bold">1</span>
+                                </div>
+                                <div class="text-gray-700 text-sm leading-relaxed">笔画收笔时可以更加果断，避免拖泥带水，增强字体的力度感。</div>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-6 h-6 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <span class="text-yellow-700 text-xs font-bold">2</span>
+                                </div>
+                                <div class="text-gray-700 text-sm leading-relaxed">注意字的中心对齐，部分字体出现偏移，建议使用米字格辅助练习。</div>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-6 h-6 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <span class="text-yellow-700 text-xs font-bold">3</span>
+                                </div>
+                                <div class="text-gray-700 text-sm leading-relaxed">整体章法布局较好，可以适当增加行间距，使作品更显疏朗大气。</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="space-y-3">
+                        <button class="btn-ripple w-full bg-gradient-to-r from-gray-800 to-gray-900 text-white py-4 rounded-xl font-bold" onclick="saveWork()">
+                            <i class="ri-save-line mr-2"></i>保存到我的作品
+                        </button>
+                        <button class="btn-ripple w-full bg-white border-2 border-gray-300 text-gray-700 py-4 rounded-xl font-bold" onclick="resetCalligraphy()">
+                            <i class="ri-refresh-line mr-2"></i>重新评测
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 📜 写作练习页 -->
+        <section id="writing-section" class="section-container">
+            <div class="mt-6">
+                <div class="flex items-center space-x-2 mb-6">
+                    <h2 class="ink-brush text-3xl">写作练习</h2>
+                    <div class="flex-1 h-1 bg-gradient-to-r from-gray-800 to-transparent rounded"></div>
+                </div>
+
+                <!-- 输入区域 -->
+                <div id="writing-input-area">
+                    <!-- 题目区域 -->
+                    <div class="bg-white/80 rounded-2xl p-5 shadow-lg mb-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm text-gray-600">本次题目</span>
+                            <button class="text-xs gold-accent flex items-center" onclick="randomTopic()">
+                                <i class="ri-refresh-line mr-1"></i>换一个
+                            </button>
+                        </div>
+                        <div class="text-gray-800 font-bold text-lg" id="writing-topic">请以"春日随想"为题，写一篇不少于500字的散文</div>
+                    </div>
+
+                    <!-- 写作输入框 -->
+                    <div class="bg-white/80 rounded-2xl p-5 shadow-lg mb-4">
+                        <textarea 
+                            id="writing-content" 
+                            class="input-paper w-full h-80 p-4 rounded-xl resize-none outline-none text-gray-800 leading-loose"
+                            placeholder="在此输入您的文章...&#10;&#10;春日的阳光透过窗棂洒进屋内，斑驳的光影在墙上跳跃着，仿佛在诉说着什么..."
+                        ></textarea>
+                        <div class="flex justify-between items-center mt-3 text-sm text-gray-500">
+                            <span id="word-count">已输入 0 字</span>
+                            <span>建议 500 字以上</span>
+                        </div>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <div class="space-y-3">
+                        <button class="btn-ripple w-full bg-gradient-to-r from-yellow-600 to-yellow-700 text-white py-4 rounded-xl font-bold text-lg" onclick="submitWriting()">
+                            <i class="ri-send-plane-fill mr-2"></i>提交AI评测
+                        </button>
+                        <button class="btn-ripple w-full bg-white border-2 border-gray-300 text-gray-700 py-3 rounded-xl font-medium" onclick="randomTopic()">
+                            <i class="ri-lightbulb-line mr-2"></i>随机题目
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 分析中（初始隐藏）-->
+                <div id="writing-analyzing" class="hidden">
+                    <div class="bg-white/80 rounded-2xl p-8 shadow-lg text-center">
+                        <div class="mb-4">
+                            <div class="w-20 h-20 mx-auto relative">
+                                <svg class="animate-spin" viewBox="0 0 50 50">
+                                    <circle cx="25" cy="25" r="20" fill="none" stroke="#D4A657" stroke-width="4" stroke-dasharray="31.4 31.4" stroke-linecap="round"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="ri-quill-pen-line text-2xl gold-accent"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-gray-800 font-bold text-lg mb-2">AI正在批改中...</div>
+                        <div class="text-gray-500 text-sm">分析文章结构、语言文采...</div>
+                        <div class="ink-loading mt-6"></div>
+                    </div>
+                </div>
+
+                <!-- 评测结果（初始隐藏）-->
+                <div id="writing-result" class="hidden">
+                    <!-- 总分 -->
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-6 shadow-lg mb-4 text-center">
+                        <div class="text-gray-600 text-sm mb-2">作文评分</div>
+                        <div class="ink-brush text-6xl text-blue-600 count-up" id="writing-score">0</div>
+                        <div class="text-gray-600 text-sm mt-2">评级：优秀</div>
+                    </div>
+
+                    <!-- 分项评分 -->
+                    <div class="bg-white/80 rounded-2xl p-6 shadow-lg mb-4">
+                        <h3 class="text-gray-800 font-bold text-lg mb-4">详细评分</h3>
+                        
+                        <div class="space-y-5">
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-gray-700 font-medium">立意深度</span>
+                                    <span class="font-bold gold-accent">90分</span>
+                                </div>
+                                <div class="text-sm text-gray-600 mb-2">主题明确，情感真挚，能够引发读者共鸣。</div>
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="score-bar h-full bg-gradient-to-r from-purple-400 to-purple-600 rounded-full" style="width: 0%" data-width="90%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-gray-700 font-medium">结构布局</span>
+                                    <span class="font-bold gold-accent">85分</span>
+                                </div>
+                                <div class="text-sm text-gray-600 mb-2">层次分明，过渡自然，首尾呼应较好。</div>
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="score-bar h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full" style="width: 0%" data-width="85%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-gray-700 font-medium">语言表达</span>
+                                    <span class="font-bold gold-accent">88分</span>
+                                </div>
+                                <div class="text-sm text-gray-600 mb-2">用词准确，句式多变，具有一定文学性。</div>
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="score-bar h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full" style="width: 0%" data-width="88%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-gray-700 font-medium">文采修辞</span>
+                                    <span class="font-bold gold-accent">82分</span>
+                                </div>
+                                <div class="text-sm text-gray-600 mb-2">有适当的修辞手法，可适当增加比喻、排比等。</div>
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="score-bar h-full bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full" style="width: 0%" data-width="82%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 改写建议 -->
+                    <div class="bg-white/80 rounded-2xl p-6 shadow-lg mb-4">
+                        <div class="flex items-center space-x-2 mb-4">
+                            <i class="ri-magic-line text-xl gold-accent"></i>
+                            <h3 class="text-gray-800 font-bold text-lg">AI润色建议</h3>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="border-l-4 border-yellow-400 pl-4 py-2">
+                                <div class="text-sm text-gray-600 mb-2">原句：春日的阳光很温暖</div>
+                                <div class="text-sm text-gray-800 font-medium mb-3">建议：春日的阳光如丝绸般柔和，温柔地拂过每一寸肌肤</div>
+                                <button class="text-xs gold-accent flex items-center" onclick="applyPolish(1)">
+                                    <i class="ri-check-line mr-1"></i>应用此润色
+                                </button>
+                            </div>
+                            <div class="border-l-4 border-blue-400 pl-4 py-2">
+                                <div class="text-sm text-gray-600 mb-2">建议增加过渡段</div>
+                                <div class="text-sm text-gray-800 font-medium mb-3">在第二段和第三段之间，可以增加一个过渡段落，使文章衔接更加自然</div>
+                                <button class="text-xs gold-accent flex items-center" onclick="applyPolish(2)">
+                                    <i class="ri-information-line mr-1"></i>查看详情
+                                </button>
+                            </div>
+                            <div class="border-l-4 border-green-400 pl-4 py-2">
+                                <div class="text-sm text-gray-600 mb-2">结尾升华建议</div>
+                                <div class="text-sm text-gray-800 font-medium mb-3">结尾可以回扣主题，加入对人生、时光的感悟，增强文章深度</div>
+                                <button class="text-xs gold-accent flex items-center" onclick="applyPolish(3)">
+                                    <i class="ri-edit-line mr-1"></i>一键优化
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="space-y-3">
+                        <button class="btn-ripple w-full bg-gradient-to-r from-gray-800 to-gray-900 text-white py-4 rounded-xl font-bold" onclick="saveWriting()">
+                            <i class="ri-save-line mr-2"></i>保存作品
+                        </button>
+                        <button class="btn-ripple w-full bg-white border-2 border-gray-300 text-gray-700 py-3 rounded-xl font-medium" onclick="resetWriting()">
+                            <i class="ri-arrow-left-line mr-2"></i>返回继续修改
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 📚 学习资源页 -->
+        <section id="learn-section" class="section-container">
+            <div class="mt-6">
+                <!-- 搜索栏 -->
+                <div class="mb-6">
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            placeholder="搜索名家、书体、范文..." 
+                            class="input-paper w-full pl-12 pr-4 py-4 rounded-xl outline-none"
+                        >
+                        <i class="ri-search-line absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl"></i>
+                    </div>
+                </div>
+
+                <!-- 名家字帖 -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-800 font-bold text-xl flex items-center">
+                            <i class="ri-quill-pen-line gold-accent mr-2"></i>
+                            名家字帖
+                        </h3>
+                        <button class="text-sm gold-accent">更多</button>
+                    </div>
+                    
+                    <div class="scroll-container flex space-x-4 pb-2">
+                        <div class="card-hover flex-shrink-0 w-48 bg-white/80 rounded-2xl p-4 shadow-lg" onclick="viewCopybook(1)">
+                            <div class="w-full h-56 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-xl mb-3 flex items-center justify-center relative overflow-hidden">
+                                <div class="ink-brush text-6xl text-gray-800" style="writing-mode: vertical-rl;">兰亭序</div>
+                                <div class="badge absolute top-2 right-2 text-white text-xs px-2 py-1 rounded-full">行书</div>
+                            </div>
+                            <div class="text-gray-800 font-bold">兰亭序</div>
+                            <div class="text-gray-500 text-sm">王羲之 · 行书</div>
+                        </div>
+                        
+                        <div class="card-hover flex-shrink-0 w-48 bg-white/80 rounded-2xl p-4 shadow-lg" onclick="viewCopybook(2)">
+                            <div class="w-full h-56 bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl mb-3 flex items-center justify-center relative overflow-hidden">
+                                <div class="ink-brush text-6xl text-gray-800" style="writing-mode: vertical-rl;">勤礼碑</div>
+                                <div class="badge absolute top-2 right-2 text-white text-xs px-2 py-1 rounded-full">楷书</div>
+                            </div>
+                            <div class="text-gray-800 font-bold">勤礼碑</div>
+                            <div class="text-gray-500 text-sm">颜真卿 · 楷书</div>
+                        </div>
+                        
+                        <div class="card-hover flex-shrink-0 w-48 bg-white/80 rounded-2xl p-4 shadow-lg" onclick="viewCopybook(3)">
+                            <div class="w-full h-56 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl mb-3 flex items-center justify-center relative overflow-hidden">
+                                <div class="ink-brush text-6xl text-gray-800" style="writing-mode: vertical-rl;">九成宫</div>
+                                <div class="badge absolute top-2 right-2 text-white text-xs px-2 py-1 rounded-full">楷书</div>
+                            </div>
+                            <div class="text-gray-800 font-bold">九成宫醴泉铭</div>
+                            <div class="text-gray-500 text-sm">欧阳询 · 楷书</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 写作范文 -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-800 font-bold text-xl flex items-center">
+                            <i class="ri-file-text-line gold-accent mr-2"></i>
+                            范文精选
+                        </h3>
+                        <button class="text-sm gold-accent">更多</button>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="card-hover bg-white/80 rounded-xl p-5 shadow-md">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex-1">
+                                    <div class="text-gray-800 font-bold text-lg mb-1">《故都的秋》</div>
+                                    <div class="text-gray-500 text-xs">郁达夫 · 散文</div>
+                                </div>
+                                <span class="badge text-white text-xs px-3 py-1 rounded-full">推荐</span>
+                            </div>
+                            <div class="text-gray-600 text-sm leading-relaxed mb-3">
+                                秋天，无论在什么地方的秋天，总是好的；可是啊，北国的秋，却特别地来得清，来得静，来得悲凉...
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs text-gray-400">
+                                    <i class="ri-eye-line mr-1"></i>2.3k阅读
+                                </div>
+                                <button class="text-sm gold-accent">查看全文</button>
+                            </div>
+                        </div>
+                        
+                        <div class="card-hover bg-white/80 rounded-xl p-5 shadow-md">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex-1">
+                                    <div class="text-gray-800 font-bold text-lg mb-1">《荷塘月色》</div>
+                                    <div class="text-gray-500 text-xs">朱自清 · 散文</div>
+                                </div>
+                                <span class="badge text-white text-xs px-3 py-1 rounded-full">经典</span>
+                            </div>
+                            <div class="text-gray-600 text-sm leading-relaxed mb-3">
+                                这几天心里颇不宁静。今晚在院子里坐着乘凉，忽然想起日日走过的荷塘，在这满月的光里...
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs text-gray-400">
+                                    <i class="ri-eye-line mr-1"></i>1.8k阅读
+                                </div>
+                                <button class="text-sm gold-accent">查看全文</button>
+                            </div>
+                        </div>
+                        
+                        <div class="card-hover bg-white/80 rounded-xl p-5 shadow-md">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex-1">
+                                    <div class="text-gray-800 font-bold text-lg mb-1">《春》</div>
+                                    <div class="text-gray-500 text-xs">朱自清 · 散文</div>
+                                </div>
+                            </div>
+                            <div class="text-gray-600 text-sm leading-relaxed mb-3">
+                                盼望着，盼望着，东风来了，春天的脚步近了。一切都像刚睡醒的样子，欣欣然张开了眼...
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs text-gray-400">
+                                    <i class="ri-eye-line mr-1"></i>3.1k阅读
+                                </div>
+                                <button class="text-sm gold-accent">查看全文</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 每日练字 -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-800 font-bold text-xl flex items-center">
+                            <i class="ri-calendar-check-line gold-accent mr-2"></i>
+                            每日练字
+                        </h3>
+                        <button class="text-sm gold-accent" onclick="refreshDaily()">
+                            <i class="ri-refresh-line"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-8 shadow-xl text-center">
+                        <div class="text-white/60 text-sm mb-4">今日练字</div>
+                        <div class="ink-brush text-white text-8xl mb-6">和</div>
+                        <div class="text-white/80 text-sm mb-6">
+                            <p class="mb-2">【hé】</p>
+                            <p>平和、和谐、和睦</p>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-4 text-white/90 text-sm leading-relaxed text-left">
+                            <div class="font-bold mb-2">临摹要点：</div>
+                            <p>1. 禾字旁要窄长，口字偏右偏上</p>
+                            <p>2. 左右结构，左窄右宽</p>
+                            <p>3. 整体重心平稳，笔画舒展</p>
+                        </div>
+                        <button class="btn-ripple w-full bg-white text-gray-800 py-3 rounded-xl font-bold mt-4">
+                            开始练习
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 👤 我的页 -->
+        <section id="profile-section" class="section-container">
+            <div class="mt-6">
+                <!-- 用户信息卡 -->
+                <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6 shadow-xl mb-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 text-white/5 text-9xl ink-brush">字</div>
+                    <div class="flex items-center space-x-4 relative z-10">
+                        <div class="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-lg">
+                            陈
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-white text-2xl font-bold mb-1">陈墨轩</div>
+                            <div class="text-white/70 text-sm">书山有路勤为径，学海无涯苦作舟</div>
+                            <div class="flex items-center space-x-4 mt-2">
+                                <div class="text-white/80 text-xs">
+                                    <i class="ri-calendar-line mr-1"></i>加入 30 天
+                                </div>
+                                <div class="text-white/80 text-xs">
+                                    <i class="ri-fire-line mr-1"></i>连续学习 12 天
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 学习统计 -->
+                <div class="bg-white/80 rounded-2xl p-6 shadow-lg mb-6">
+                    <h3 class="text-gray-800 font-bold text-lg mb-4 flex items-center">
+                        <i class="ri-bar-chart-line gold-accent mr-2"></i>
+                        学习统计
+                    </h3>
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-gray-800 mb-1">24</div>
+                            <div class="text-sm text-gray-500">练习次数</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold gold-accent mb-1">86</div>
+                            <div class="text-sm text-gray-500">平均分</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-gray-800 mb-1">12</div>
+                            <div class="text-sm text-gray-500">连续天数</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 简易图表 -->
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <div class="text-sm text-gray-600 mb-3">近7日练习次数</div>
+                        <div class="flex items-end justify-between h-32 space-x-2">
+                            <div class="flex-1 flex flex-col items-center">
+                                <div class="w-full bg-gradient-to-t from-yellow-400 to-yellow-300 rounded-t" style="height: 60%"></div>
+                                <div class="text-xs text-gray-500 mt-2">周一</div>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center">
+                                <div class="w-full bg-gradient-to-t from-yellow-400 to-yellow-300 rounded-t" style="height: 80%"></div>
+                                <div class="text-xs text-gray-500 mt-2">周二</div>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center">
+                                <div class="w-full bg-gradient-to-t from-yellow-400 to-yellow-300 rounded-t" style="height: 45%"></div>
+                                <div class="text-xs text-gray-500 mt-2">周三</div>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center">
+                                <div class="w-full bg-gradient-to-t from-yellow-400 to-yellow-300 rounded-t" style="height: 90%"></div>
+                                <div class="text-xs text-gray-500 mt-2">周四</div>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center">
+                                <div class="w-full bg-gradient-to-t from-yellow-400 to-yellow-300 rounded-t" style="height: 70%"></div>
+                                <div class="text-xs text-gray-500 mt-2">周五</div>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center">
+                                <div class="w-full bg-gradient-to-t from-yellow-400 to-yellow-300 rounded-t" style="height: 55%"></div>
+                                <div class="text-xs text-gray-500 mt-2">周六</div>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center">
+                                <div class="w-full bg-gradient-to-t from-yellow-600 to-yellow-500 rounded-t" style="height: 100%"></div>
+                                <div class="text-xs gold-accent mt-2 font-bold">今天</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 成就徽章 -->
+                <div class="bg-white/80 rounded-2xl p-6 shadow-lg mb-6">
+                    <h3 class="text-gray-800 font-bold text-lg mb-4 flex items-center">
+                        <i class="ri-medal-line gold-accent mr-2"></i>
+                        成就徽章
+                    </h3>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="text-center">
+                            <div class="w-16 h-16 mx-auto bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mb-2 shadow-lg">
+                                <i class="ri-fire-fill text-white text-2xl"></i>
+                            </div>
+                            <div class="text-xs font-medium text-gray-800">坚持7天</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 mx-auto bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center mb-2 shadow-lg">
+                                <i class="ri-star-fill text-white text-2xl"></i>
+                            </div>
+                            <div class="text-xs font-medium text-gray-800">书法新秀</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 mx-auto bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center mb-2 shadow-lg">
+                                <i class="ri-pen-nib-fill text-white text-2xl"></i>
+                            </div>
+                            <div class="text-xs font-medium text-gray-800">文采飞扬</div>
+                        </div>
+                        <div class="text-center opacity-40">
+                            <div class="w-16 h-16 mx-auto bg-gray-300 rounded-full flex items-center justify-center mb-2">
+                                <i class="ri-trophy-line text-white text-2xl"></i>
+                            </div>
+                            <div class="text-xs text-gray-500">坚持30天</div>
+                        </div>
+                        <div class="text-center opacity-40">
+                            <div class="w-16 h-16 mx-auto bg-gray-300 rounded-full flex items-center justify-center mb-2">
+                                <i class="ri-vip-crown-line text-white text-2xl"></i>
+                            </div>
+                            <div class="text-xs text-gray-500">书法大师</div>
+                        </div>
+                        <div class="text-center opacity-40">
+                            <div class="w-16 h-16 mx-auto bg-gray-300 rounded-full flex items-center justify-center mb-2">
+                                <i class="ri-award-line text-white text-2xl"></i>
+                            </div>
+                            <div class="text-xs text-gray-500">文学泰斗</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 我的作品 -->
+                <div class="bg-white/80 rounded-2xl p-6 shadow-lg mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-800 font-bold text-lg flex items-center">
+                            <i class="ri-file-list-line gold-accent mr-2"></i>
+                            我的作品
+                        </h3>
+                        <button class="text-sm gold-accent">查看全部</button>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-4 p-3 bg-gray-50 rounded-xl">
+                            <div class="w-16 h-16 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i class="ri-brush-line text-2xl text-yellow-700"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-gray-800 font-medium truncate">《兰亭序》临摹</div>
+                                <div class="text-sm text-gray-500 mt-1">书法作品 · 2小时前</div>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <div class="text-lg font-bold gold-accent">85</div>
+                                <div class="text-xs text-gray-500">分</div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-4 p-3 bg-gray-50 rounded-xl">
+                            <div class="w-16 h-16 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i class="ri-file-text-line text-2xl text-blue-700"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-gray-800 font-medium truncate">《春日随想》</div>
+                                <div class="text-sm text-gray-500 mt-1">作文练习 · 昨天</div>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <div class="text-lg font-bold gold-accent">88</div>
+                                <div class="text-xs text-gray-500">分</div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-4 p-3 bg-gray-50 rounded-xl">
+                            <div class="w-16 h-16 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i class="ri-brush-line text-2xl text-purple-700"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-gray-800 font-medium truncate">楷书练习 · 颜体</div>
+                                <div class="text-sm text-gray-500 mt-1">书法作品 · 3天前</div>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <div class="text-lg font-bold gold-accent">82</div>
+                                <div class="text-xs text-gray-500">分</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 设置选项 -->
+                <div class="bg-white/80 rounded-2xl shadow-lg mb-6 overflow-hidden">
+                    <button class="w-full flex items-center justify-between p-5 border-b border-gray-100" onclick="showSettings()">
+                        <div class="flex items-center space-x-3">
+                            <i class="ri-user-settings-line text-xl text-gray-600"></i>
+                            <span class="text-gray-800">个人资料</span>
+                        </div>
+                        <i class="ri-arrow-right-s-line text-gray-400"></i>
+                    </button>
+                    <button class="w-full flex items-center justify-between p-5 border-b border-gray-100" onclick="showSettings()">
+                        <div class="flex items-center space-x-3">
+                            <i class="ri-notification-line text-xl text-gray-600"></i>
+                            <span class="text-gray-800">消息通知</span>
+                        </div>
+                        <i class="ri-arrow-right-s-line text-gray-400"></i>
+                    </button>
+                    <button class="w-full flex items-center justify-between p-5 border-b border-gray-100" onclick="showSettings()">
+                        <div class="flex items-center space-x-3">
+                            <i class="ri-feedback-line text-xl text-gray-600"></i>
+                            <span class="text-gray-800">意见反馈</span>
+                        </div>
+                        <i class="ri-arrow-right-s-line text-gray-400"></i>
+                    </button>
+                    <button class="w-full flex items-center justify-between p-5" onclick="showSettings()">
+                        <div class="flex items-center space-x-3">
+                            <i class="ri-question-line text-xl text-gray-600"></i>
+                            <span class="text-gray-800">帮助中心</span>
+                        </div>
+                        <i class="ri-arrow-right-s-line text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 底部导航栏 -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 bg-white z-50">
+        <div class="max-w-md mx-auto grid grid-cols-4">
+            <button class="nav-item active flex flex-col items-center py-3 space-y-1" onclick="navigateTo('home')">
+                <i class="ri-home-4-line text-2xl"></i>
+                <span class="text-xs">首页</span>
+            </button>
+            <button class="nav-item flex flex-col items-center py-3 space-y-1 text-gray-500" onclick="navigateTo('calligraphy')">
+                <i class="ri-brush-line text-2xl"></i>
+                <span class="text-xs">书法</span>
+            </button>
+            <button class="nav-item flex flex-col items-center py-3 space-y-1 text-gray-500" onclick="navigateTo('writing')">
+                <i class="ri-quill-pen-line text-2xl"></i>
+                <span class="text-xs">写作</span>
+            </button>
+            <button class="nav-item flex flex-col items-center py-3 space-y-1 text-gray-500" onclick="navigateTo('profile')">
+                <i class="ri-user-line text-2xl"></i>
+                <span class="text-xs">我的</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // 每日一句数据
+        const dailyQuotes = [
+            "书法之美，在于笔墨之间的韵律与灵魂。",
+            "文章千古事，得失寸心知。",
+            "书到用时方恨少，事非经过不知难。",
+            "读书破万卷，下笔如有神。",
+            "纸上得来终觉浅，绝知此事要躬行。",
+            "问渠那得清如许，为有源头活水来。",
+            "横看成岭侧成峰，远近高低各不同。",
+            "不畏浮云遮望眼，只缘身在最高层。"
+        ];
+
+        // 写作题目数据
+        const writingTopics = [
+            "请以"春日随想"为题，写一篇不少于500字的散文",
+            "请以"光阴的故事"为题，写一篇记叙文",
+            "请以"那一刻，我长大了"为题，写一篇作文",
+            "请以"窗外"为主题，写一篇散文",
+            "请以"成长的足迹"为题，写一篇记叙文",
+            "请以"最美的风景"为题，抒发你的感受",
+            "请以"感恩"为主题，写一篇议论文或散文"
+        ];
+
+        // 页面初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            // 随机显示每日一句
+            const randomQuote = dailyQuotes[Math.floor(Math.random() * dailyQuotes.length)];
+            document.getElementById('daily-quote').textContent = randomQuote;
+
+            // 字数统计
+            const writingContent = document.getElementById('writing-content');
+            if (writingContent) {
+                writingContent.addEventListener('input', function() {
+                    const count = this.value.length;
+                    document.getElementById('word-count').textContent = `已输入 ${count} 字`;
+                });
+            }
+        });
+
+        // 页面导航
+        function navigateTo(page) {
+            // 隐藏所有section
+            document.querySelectorAll('.section-container').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // 显示目标section
+            document.getElementById(page + '-section').classList.add('active');
+
+            // 更新底部导航状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                item.classList.add('text-gray-500');
+            });
+
+            event.currentTarget.classList.add('active');
+            event.currentTarget.classList.remove('text-gray-500');
+
+            // 滚动到顶部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 书法评测相关函数
+        function uploadImage(type) {
+            // 模拟上传
+            showToast(type === 'camera' ? '打开相机中...' : '打开相册中...');
+            
+            setTimeout(() => {
+                // 显示预览区域
+                document.getElementById('upload-area').classList.add('hidden');
+                document.getElementById('preview-area').classList.remove('hidden');
+                
+                // 设置预览图片（这里使用占位图）
+                document.getElementById('preview-image').src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="600"%3E%3Crect fill="%23f0f0f0" width="400" height="600"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="40" dy="300" dx="80" text-anchor="start"%3E书法作品预览%3C/text%3E%3C/svg%3E';
+                
+                showToast('上传成功！');
+            }, 1000);
+        }
+
+        function removeImage() {
+            document.getElementById('upload-area').classList.remove('hidden');
+            document.getElementById('preview-area').classList.add('hidden');
+        }
+
+        function startAnalysis() {
+            // 隐藏预览区域，显示分析动画
+            document.getElementById('preview-area').classList.add('hidden');
+            document.getElementById('analyzing-area').classList.remove('hidden');
+
+            // 模拟分析过程
+            setTimeout(() => {
+                document.getElementById('analyzing-area').classList.add('hidden');
+                document.getElementById('result-area').classList.remove('hidden');
+
+                // 数字上升动画
+                animateScore('total-score', 85);
+
+                // 进度条动画
+                setTimeout(() => {
+                    document.querySelectorAll('.score-bar').forEach(bar => {
+                        bar.style.width = bar.dataset.width;
+                    });
+                }, 300);
+            }, 2500);
+        }
+
+        function resetCalligraphy() {
+            document.getElementById('result-area').classList.add('hidden');
+            document.getElementById('upload-area').classList.remove('hidden');
+            
+            // 重置进度条
+            document.querySelectorAll('.score-bar').forEach(bar => {
+                bar.style.width = '0%';
+            });
+        }
+
+        function saveWork() {
+            showToast('作品已保存到我的作品！');
+            setTimeout(() => {
+                navigateTo('profile');
+            }, 1000);
+        }
+
+        // 写作练习相关函数
+        function randomTopic() {
+            const randomIndex = Math.floor(Math.random() * writingTopics.length);
+            document.getElementById('writing-topic').textContent = writingTopics[randomIndex];
+            showToast('已为您更换题目');
+        }
+
+        function submitWriting() {
+            const content = document.getElementById('writing-content').value;
+            
+            if (content.length < 100) {
+                showToast('文章字数过少，请继续完善');
+                return;
+            }
+
+            // 隐藏输入区，显示分析动画
+            document.getElementById('writing-input-area').classList.add('hidden');
+            document.getElementById('writing-analyzing').classList.remove('hidden');
+
+            // 模拟分析
+            setTimeout(() => {
+                document.getElementById('writing-analyzing').classList.add('hidden');
+                document.getElementById('writing-result').classList.remove('hidden');
+
+                // 数字动画
+                animateScore('writing-score', 86);
+
+                // 进度条动画
+                setTimeout(() => {
+                    document.querySelectorAll('.score-bar').forEach(bar => {
+                        bar.style.width = bar.dataset.width;
+                    });
+                }, 300);
+            }, 2500);
+        }
+
+        function resetWriting() {
+            document.getElementById('writing-result').classList.add('hidden');
+            document.getElementById('writing-input-area').classList.remove('hidden');
+            
+            // 重置进度条
+            document.querySelectorAll('.score-bar').forEach(bar => {
+                bar.style.width = '0%';
+            });
+        }
+
+        function saveWriting() {
+            showToast('作品已保存！');
+            setTimeout(() => {
+                resetWriting();
+                navigateTo('profile');
+            }, 1000);
+        }
+
+        function applyPolish(id) {
+            showToast(`已应用建议 ${id}`);
+        }
+
+        // 学习资源相关函数
+        function viewCopybook(id) {
+            showToast('正在加载字帖详情...');
+        }
+
+        function refreshDaily() {
+            showToast('已刷新每日练字');
+        }
+
+        // 设置相关
+        function showSettings() {
+            showToast('功能开发中...');
+        }
+
+        // 工具函数：分数上升动画
+        function animateScore(elementId, targetScore) {
+            const element = document.getElementById(elementId);
+            let currentScore = 0;
+            const increment = targetScore / 50;
+            
+            const timer = setInterval(() => {
+                currentScore += increment;
+                if (currentScore >= targetScore) {
+                    currentScore = targetScore;
+                    clearInterval(timer);
+                }
+                element.textContent = Math.floor(currentScore);
+            }, 20);
+        }
+
+        // 工具函数：Toast提示
+        function showToast(message) {
+            // 创建toast元素
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-20 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg z-50 text-sm';
+            toast.textContent = message;
+            toast.style.animation = 'fadeIn 0.3s ease-in-out';
+            
+            document.body.appendChild(toast);
+            
+            // 2秒后移除
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.3s ease-in-out';
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 2000);
+        }
+
+        // 添加fadeOut动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeOut {
+                from {
+                    opacity: 1;
+                    transform: translate(-50%, 0);
+                }
+                to {
+                    opacity: 0;
+                    transform: translate(-50%, -10px);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+
+</body>
+</html>
